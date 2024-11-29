@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Jogo da Velha</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-image: url('imagem_azo.jpg'); /* Imagem local chamada imagem_azo.jpg */
+            background-size: cover; /* Cobrir todo o ecrã */
+            background-position: center; /* Centralizar a imagem */
+            background-repeat: no-repeat;
+        }
+
+        h1 {
+            color: white; /* Cor do título em branco */
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7); /* Sombras para destacar o título */
+        }
+
+        #board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            width: 300px;
+            height: 300px;
+            background-color: transparent; /* Remover a cor de fundo do tabuleiro */
+            border: none; /* Remover a borda do tabuleiro */
+            box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.5); /* Sombras para dar efeito de profundidade */
+        }
+
+        .cell {
+            border: 1px solid black;
+            height: 100px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 50px;
+            cursor: pointer;
+            background-color: rgba(255, 255, 255, 0.3); /* Células com transparência para ver a imagem de fundo */
+            transition: background-color 0.3s ease; /* Transição suave ao clicar */
+        }
+
+        .cell:hover {
+            background-color: rgba(255, 255, 255, 0.5); /* Efeito de hover para dar feedback ao jogador */
+        }
+    </style>
+</head>
+<body>
+    <h1>Jogo da Velha</h1>
+    <div id="board"></div>
+    <audio id="winAudio" src="win_sound.mp3"></audio>
+    <audio id="soundX" src="sound_X.mp3"></audio>
+    <audio id="soundO" src="sound_O.mp3"></audio>
+
+    <script>
+        window.addEventListener('DOMContentLoaded', (event) => {
+            const board = document.getElementById('board');
+            const cells = [];
+            let currentPlayer = 'X';
+            const winAudio = document.getElementById('winAudio');
+            const soundX = document.getElementById('soundX');
+            const soundO = document.getElementById('soundO');
+
+            for (let i = 0; i < 9; i++) {
+                const cell = document.createElement('div');
+                cell.classList.add('cell');
+                cell.addEventListener('click', () => handleClick(i));
+                board.appendChild(cell);
+                cells.push(cell);
+            }
+
+            function handleClick(index) {
+                if (cells[index].textContent !== '') return;
+                cells[index].textContent = currentPlayer;
+
+                // Reproduz o som correspondente ao jogador atual
+                if (currentPlayer === 'X') {
+                    soundX.play();
+                } else {
+                    soundO.play();
+                }
+
+                if (checkWin()) {
+                    winAudio.play();
+                    setTimeout(() => {
+                        alert(`Jogador ${currentPlayer} venceu!`);
+                        resetBoard();
+                    }, 500); // Atraso para tocar o som antes do alerta
+                } else if (checkTie()) {
+                    alert('Empate!');
+                    resetBoard();
+                } else {
+                    currentPlayer = currentPlayer === 'X' ? 'O' : 'X'; // Alterna o jogador
+                }
+            }
+
+            function checkWin() {
+                const winningCombinations = [
+                    [0, 1, 2], [3, 4, 5], [6, 7, 8], // Linhas
+                    [0, 3, 6], [1, 4, 7], [2, 5, 8], // Colunas
+                    [0, 4, 8], [2, 4, 6] // Diagonais
+                ];
+
+                return winningCombinations.some(combination => {
+                    return combination.every(index => cells[index].textContent === currentPlayer);
+                });
+            }
+
+            function checkTie() {
+                return cells.every(cell => cell.textContent !== '');
+            }
+
+            function resetBoard() {
+                cells.forEach(cell => cell.textContent = '');
+                currentPlayer = 'X';
+            }
+        });
+    </script>
+<script src="//code.tidio.co/vszl6sqzwps5mfvnscwttxdwsh6rznal.js" async></script>
+</body>
+</html>
