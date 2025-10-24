@@ -14,14 +14,35 @@
             justify-content: center;
             align-items: center;
             background-image: url('imagem_azo.jpg'); /* Imagem local chamada imagem_azo.jpg */
-            background-size: cover; /* Cobrir todo o ecrã */
+            background-size: cover; /* Cobrir todo o ecrï¿½ */
             background-position: center; /* Centralizar a imagem */
             background-repeat: no-repeat;
         }
 
         h1 {
-            color: white; /* Cor do título em branco */
-            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7); /* Sombras para destacar o título */
+            color: white; /* Cor do tï¿½tulo em branco */
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7); /* Sombras para destacar o tï¿½tulo */
+        }
+
+        #player-indicator {
+            margin: 20px 0;
+            padding: 15px 30px;
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.5);
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            transition: transform 0.3s ease;
+        }
+
+        #player-indicator.pulse {
+            animation: pulse 0.5s ease;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
         }
 
         #board {
@@ -42,18 +63,103 @@
             align-items: center;
             font-size: 50px;
             cursor: pointer;
-            background-color: rgba(255, 255, 255, 0.3); /* Células com transparência para ver a imagem de fundo */
-            transition: background-color 0.3s ease; /* Transição suave ao clicar */
+            background-color: rgba(255, 255, 255, 0.3); /* Cï¿½lulas com transparï¿½ncia para ver a imagem de fundo */
+            transition: background-color 0.3s ease; /* Transiï¿½ï¿½o suave ao clicar */
         }
 
         .cell:hover {
             background-color: rgba(255, 255, 255, 0.5); /* Efeito de hover para dar feedback ao jogador */
         }
+
+        .cell.winner {
+            background-color: rgba(76, 175, 80, 0.7);
+            animation: winnerPulse 0.6s ease-in-out infinite;
+        }
+
+        @keyframes winnerPulse {
+            0%, 100% {
+                transform: scale(1);
+                background-color: rgba(76, 175, 80, 0.7);
+            }
+            50% {
+                transform: scale(1.05);
+                background-color: rgba(76, 175, 80, 0.9);
+            }
+        }
+
+        /* Modal customizado */
+        #game-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #game-modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background-color: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0px 10px 30px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            animation: modalSlideIn 0.4s ease;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-content h2 {
+            margin: 0 0 20px 0;
+            font-size: 32px;
+            color: #333;
+        }
+
+        .modal-content button {
+            padding: 12px 30px;
+            font-size: 18px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+        }
+
+        .modal-content button:hover {
+            background-color: #45a049;
+        }
     </style>
 </head>
 <body>
     <h1>Jogo da Velha</h1>
+    <div id="player-indicator">Vez do Jogador: <span id="current-player">X</span></div>
     <div id="board"></div>
+
+    <!-- Modal customizado -->
+    <div id="game-modal">
+        <div class="modal-content">
+            <h2 id="modal-message"></h2>
+            <button onclick="closeModalAndReset()">Jogar Novamente</button>
+        </div>
+    </div>
+
     <audio id="winAudio" src="win_sound.mp3"></audio>
     <audio id="soundX" src="sound_X.mp3"></audio>
     <audio id="soundO" src="sound_O.mp3"></audio>
@@ -66,6 +172,9 @@
             const winAudio = document.getElementById('winAudio');
             const soundX = document.getElementById('soundX');
             const soundO = document.getElementById('soundO');
+            const playerIndicator = document.getElementById('current-player');
+            const modal = document.getElementById('game-modal');
+            const modalMessage = document.getElementById('modal-message');
 
             for (let i = 0; i < 9; i++) {
                 const cell = document.createElement('div');
@@ -86,17 +195,20 @@
                     soundO.play();
                 }
 
-                if (checkWin()) {
+                const winningCombination = checkWin();
+                if (winningCombination) {
                     winAudio.play();
+                    highlightWinningCells(winningCombination);
                     setTimeout(() => {
-                        alert(`Jogador ${currentPlayer} venceu!`);
-                        resetBoard();
-                    }, 500); // Atraso para tocar o som antes do alerta
+                        showModal(`Jogador ${currentPlayer} venceu!`);
+                    }, 500);
                 } else if (checkTie()) {
-                    alert('Empate!');
-                    resetBoard();
+                    setTimeout(() => {
+                        showModal('Empate!');
+                    }, 300);
                 } else {
-                    currentPlayer = currentPlayer === 'X' ? 'O' : 'X'; // Alterna o jogador
+                    currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+                    updatePlayerIndicator();
                 }
             }
 
@@ -107,18 +219,49 @@
                     [0, 4, 8], [2, 4, 6] // Diagonais
                 ];
 
-                return winningCombinations.some(combination => {
-                    return combination.every(index => cells[index].textContent === currentPlayer);
-                });
+                for (let combination of winningCombinations) {
+                    if (combination.every(index => cells[index].textContent === currentPlayer)) {
+                        return combination;
+                    }
+                }
+                return null;
             }
 
             function checkTie() {
                 return cells.every(cell => cell.textContent !== '');
             }
 
+            function highlightWinningCells(combination) {
+                combination.forEach(index => {
+                    cells[index].classList.add('winner');
+                });
+            }
+
+            function updatePlayerIndicator() {
+                playerIndicator.textContent = currentPlayer;
+                const indicator = document.getElementById('player-indicator');
+                indicator.classList.remove('pulse');
+                void indicator.offsetWidth; // Trigger reflow
+                indicator.classList.add('pulse');
+            }
+
+            function showModal(message) {
+                modalMessage.textContent = message;
+                modal.classList.add('show');
+            }
+
+            window.closeModalAndReset = function() {
+                modal.classList.remove('show');
+                resetBoard();
+            }
+
             function resetBoard() {
-                cells.forEach(cell => cell.textContent = '');
+                cells.forEach(cell => {
+                    cell.textContent = '';
+                    cell.classList.remove('winner');
+                });
                 currentPlayer = 'X';
+                updatePlayerIndicator();
             }
         });
     </script>
